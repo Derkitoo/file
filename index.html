@@ -301,6 +301,41 @@
   .jitem:hover .x { opacity: 1; }
   .jempty { font-size: 13px; color: var(--muted); font-style: italic; padding-top: 4px; }
 
+  /* ---------- jalons & progression ---------- */
+  .card-progress { margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .progress-bar-bg { flex: 1; height: 5px; background: var(--line); border-radius: 10px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: var(--accent); border-radius: 10px; transition: width .2s; }
+
+  .jalons-box { border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px; padding: 12px 14px; margin-bottom: 26px; }
+  .lbl-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+  .pct-badge { font-family: var(--mono); font-size: 11px; background: var(--accent-wash); color: var(--accent-ink); padding: 2px 7px; border-radius: 4px; font-weight: 600; }
+  .jalons-list { list-style: none; margin: 10px 0 0; padding: 0; }
+  .jalon-item { display: flex; align-items: center; gap: 9px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+  .jalon-item.done span { text-decoration: line-through; opacity: .55; }
+  .jalon-item input[type="checkbox"] { accent-color: var(--accent); cursor: pointer; width: 16px; height: 16px; flex: none; }
+  .jalon-item .jalon-del { margin-left: auto; border: none; background: none; color: var(--muted); cursor: pointer; font-size: 14px; opacity: .5; padding: 0 4px; }
+  .jalon-item:hover .jalon-del { opacity: 1; color: var(--danger); }
+  .jalon-empty { font-size: 13px; color: var(--muted); font-style: italic; padding-top: 4px; }
+
+  /* ---------- flux d'activité chronologique ---------- */
+  .view-tabs { display: flex; gap: 4px; background: var(--surface-2); padding: 3px; border-radius: var(--r); border: 1px solid var(--line); }
+  .btn-tab { height: 26px; padding: 0 10px; font-size: 12px; border-radius: 4px; border: 0; background: none; cursor: pointer; color: var(--muted); font-weight: 500; }
+  .btn-tab:hover { color: var(--ink); }
+  .btn-tab.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); font-weight: 600; }
+
+  .feed-view { max-width: 760px; margin: 0 auto; padding: 24px 20px 80px; }
+  .feed-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .feed-head h2 { font-family: var(--display); font-size: 22px; font-weight: 600; margin: 0; }
+  .feed-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .feed-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .feed-card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 13px 16px; position: relative; transition: border-color .12s; }
+  .feed-card:hover { border-color: var(--line-strong); }
+  .feed-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .feed-pname { font-family: var(--display); font-size: 15px; font-weight: 600; color: var(--accent); cursor: pointer; text-decoration: none; }
+  .feed-pname:hover { text-decoration: underline; }
+  .feed-time { font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-left: auto; font-variant-numeric: tabular-nums; }
+  .feed-body { font-size: 13.5px; color: var(--ink-2); line-height: 1.5; white-space: pre-wrap; }
+
   .d-foot { display: flex; gap: 8px; margin-top: 34px; padding-top: 16px; border-top: 1px solid var(--line); }
 
   /* ---------- relance, epinglage, garde-fou ---------- */
@@ -410,6 +445,10 @@
       <h1>Fil</h1>
       <p class="tag">suivi de projets IA</p>
     </div>
+    <div class="view-tabs">
+      <button class="btn-tab active" id="tab-projets" title="Vue par liste de projets">📁 Projets</button>
+      <button class="btn-tab" id="tab-flux" title="Flux d'activit&#233; unifi&#233; de tous les projets">&#9889; Flux d'Activit&#233;</button>
+    </div>
     <div class="stats" id="stats"></div>
     <div class="bar-actions">
       <label class="search">
@@ -481,7 +520,7 @@
 
   var state = {
     projets: [], sel: null, filtre: "tous", outil: "tous", tri: "activite", q: "",
-    exporteLe: null, bandeauMasque: false
+    vue: "projets", exporteLe: null, bandeauMasque: false
   };
 
   /* ---------- persistence ---------- */
@@ -490,7 +529,12 @@
       var raw = localStorage.getItem(KEY);
       if (raw) {
         var d = JSON.parse(raw);
-        if (d && Array.isArray(d.projets)) state.projets = d.projets;
+        if (d && Array.isArray(d.projets)) {
+          state.projets = d.projets;
+          state.projets.forEach(function (p) {
+            if (!Array.isArray(p.jalons)) p.jalons = [];
+          });
+        }
         if (d && d.exporteLe) state.exporteLe = d.exporteLe;
       }
     } catch (e) { /* stockage indisponible : la session reste utilisable */ }
@@ -523,6 +567,13 @@
     return new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "2-digit" });
   }
   function estFige(p) { return (p.statut === "cours") && jours(p.majLe) >= 14; }
+  function calcProgression(p) {
+    var js = Array.isArray(p.jalons) ? p.jalons : [];
+    if (!js.length) return null;
+    var faits = js.filter(function (j) { return j.fait; }).length;
+    var pct = Math.round((faits / js.length) * 100);
+    return { faits: faits, total: js.length, pct: pct };
+  }
   // Un projet vivant qui n'avance plus, ou qui n'a pas de prochaine action : c'est ce qui decroche.
   function aRelancer(p) {
     if (p.statut !== "cours" && p.statut !== "pause") return false;
@@ -545,7 +596,7 @@
     var now = new Date().toISOString();
     return {
       id: uid(), nom: "", outil: "claude", statut: "idee",
-      resume: "", prochaine: "", liens: {}, journal: [],
+      resume: "", prochaine: "", liens: {}, journal: [], jalons: [],
       creeLe: now, majLe: now
     };
   }
@@ -563,6 +614,7 @@
       var blob = [p.nom, p.resume, p.prochaine, outil(p.outil).nom]
         .concat(Object.keys(p.liens || {}).map(function (k) { return p.liens[k]; }))
         .concat((p.journal || []).map(function (j) { return j.texte; }))
+        .concat((p.jalons || []).map(function (j) { return j.texte; }))
         .join(" ").toLowerCase();
       return blob.indexOf(q) !== -1;
     });
@@ -587,8 +639,23 @@
       return (p.statut === "cours" || p.statut === "pause") && !(p.prochaine || "").trim();
     }).length;
     var figes = state.projets.filter(estFige).length;
+
+    var totalJalons = 0, faitsJalons = 0;
+    state.projets.forEach(function (p) {
+      if (Array.isArray(p.jalons)) {
+        totalJalons += p.jalons.length;
+        faitsJalons += p.jalons.filter(function (j) { return j.fait; }).length;
+      }
+    });
+
     var h = "<span><b>" + n + "</b> projet" + (n > 1 ? "s" : "") + "</span>" +
             "<span><b>" + cours + "</b> en cours</span>";
+
+    if (totalJalons > 0) {
+      var pctGlobal = Math.round((faitsJalons / totalJalons) * 100);
+      h += "<span><b>" + faitsJalons + "/" + totalJalons + "</b> jalons (" + pctGlobal + "%)</span>";
+    }
+
     if (figes) h += "<button class='warn lien' data-f='relancer'><b>" + figes + "</b> sans activit\u00e9 depuis 2 sem.</button>";
     if (sansAction) h += "<button class='warn lien' data-f='relancer'><b>" + sansAction + "</b> sans prochaine action</button>";
     document.getElementById("stats").innerHTML = h;
@@ -637,6 +704,7 @@
       var s = statut(p.statut), o = outil(p.outil);
       var stale = estFige(p);
       var next = (p.prochaine || "").trim();
+      var prog = calcProgression(p);
       return "<li><button class='card" + (p.epingle ? " pin" : "") + "' data-id='" + p.id + "' aria-current='" + (state.sel === p.id) + "' style='--stat:" + s.v + "'>" +
         "<span class='card-top'>" +
           (p.epingle ? "<span class='pin-mark' aria-label='\u00c9pingl\u00e9' title='\u00c9pingl\u00e9'>\u25c6</span>" : "") +
@@ -647,6 +715,12 @@
           "<span class='pill' style='--stat:" + s.v + "'>" + s.nom + "</span>" +
           "<span class='tool' style='--tool:" + o.c + "'>" + esc(o.nom) + "</span>" +
         "</span>" +
+        (prog
+          ? "<div class='card-progress'>" +
+              "<div class='progress-bar-bg'><div class='progress-bar-fill' style='width:" + prog.pct + "%'></div></div>" +
+              "<span>" + prog.faits + "/" + prog.total + " (" + prog.pct + "%)</span>" +
+            "</div>"
+          : "") +
         (next
           ? "<span class='card-next'><span class='arrow'>\u2192</span><span>" + esc(next) + "</span></span>"
           : (p.statut === "cours" || p.statut === "pause"
@@ -685,6 +759,12 @@
     h += "<div class='block next-box'><label class='lbl' for='f-prochaine'>Prochaine action</label>" +
          "<textarea id='f-prochaine' rows='1' placeholder='Ex. relancer Claude avec le bug de connexion'>" + esc(p.prochaine) + "</textarea></div>";
 
+    h += "<div class='block jalons-box'><div class='lbl-row'><span class='lbl' style='margin:0'>Jalons & \u00c9tapes d'avancement</span>" +
+         "<span class='pct-badge' id='j-pct'>0%</span></div>" +
+         "<div class='jform' style='margin:8px 0 0'><input class='field' id='jalon-new-txt' placeholder='Ex. Cr\u00e9er la maquette UI, Configurer l&#39;API...'>" +
+         "<button class='btn' id='jalon-add'>Ajouter</button></div>" +
+         "<ul class='jalons-list' id='jalons-list'></ul></div>";
+
     h += "<div class='block'><label class='lbl' for='f-resume'>De quoi il s\u2019agit</label>" +
          "<textarea class='field' id='f-resume' rows='3' placeholder='Le but du projet, la stack, ce qui marche d\u00e9j\u00e0\u2026'>" + esc(p.resume) + "</textarea></div>";
 
@@ -711,9 +791,31 @@
 
     d.innerHTML = h;
     d.scrollTop = 0;
+    renderJalons();
     renderJournal();
     autoGrow(document.getElementById("f-prochaine"));
     brancherDetail(p);
+  }
+
+  function renderJalons() {
+    var p = get(state.sel); if (!p) return;
+    var ul = document.getElementById("jalons-list"); if (!ul) return;
+    p.jalons = Array.isArray(p.jalons) ? p.jalons : [];
+    var prog = calcProgression(p);
+    var pctEl = document.getElementById("j-pct");
+    if (pctEl) pctEl.textContent = prog ? prog.faits + "/" + prog.total + " (" + prog.pct + "%)" : "0 jalon";
+
+    if (!p.jalons.length) {
+      ul.innerHTML = "<li class='jalon-empty'>Aucun jalon d\u00e9fini. D\u00e9coupe ton projet en \u00e9tapes pour suivre sa progression.</li>";
+      return;
+    }
+    ul.innerHTML = p.jalons.map(function (j) {
+      return "<li class='jalon-item" + (j.fait ? " done" : "") + "'>" +
+        "<input type='checkbox' data-jalon-cb='" + j.id + "'" + (j.fait ? " checked" : "") + " aria-label='" + esc(j.texte) + "'>" +
+        "<span>" + esc(j.texte) + "</span>" +
+        "<button class='jalon-del' data-jalon-del='" + j.id + "' title='Supprimer ce jalon'>\u00d7</button>" +
+      "</li>";
+    }).join("");
   }
 
   function renderJournal() {
@@ -776,6 +878,36 @@
 
     var pro = document.getElementById("f-prochaine");
     pro.addEventListener("input", function () { p.prochaine = pro.value; autoGrow(pro); touche(p); sauver(); majLegere(); });
+
+    var jnt = document.getElementById("jalon-new-txt");
+    if (jnt) {
+      jnt.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); ajouterJalon(); }
+      });
+      document.getElementById("jalon-add").addEventListener("click", ajouterJalon);
+    }
+    function ajouterJalon() {
+      var v = (jnt.value || "").trim(); if (!v) return;
+      p.jalons = p.jalons || [];
+      p.jalons.push({ id: uid(), texte: v, fait: false });
+      jnt.value = ""; touche(p); sauver(); renderJalons(); majLegere();
+    }
+
+    var jlist = document.getElementById("jalons-list");
+    if (jlist) {
+      jlist.addEventListener("change", function (e) {
+        var cb = e.target.closest("[data-jalon-cb]"); if (!cb) return;
+        var jid = cb.getAttribute("data-jalon-cb");
+        p.jalons.forEach(function (j) { if (j.id === jid) j.fait = cb.checked; });
+        touche(p); sauver(); renderJalons(); majLegere();
+      });
+      jlist.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-jalon-del]"); if (!b) return;
+        var jid = b.getAttribute("data-jalon-del");
+        p.jalons = (p.jalons || []).filter(function (j) { return j.id !== jid; });
+        touche(p); sauver(); renderJalons(); majLegere();
+      });
+    }
 
     var res = document.getElementById("f-resume");
     res.addEventListener("input", function () { p.resume = res.value; touche(p); sauver(); });
@@ -842,10 +974,15 @@
     });
     if ((p.resume || "").trim()) { l.push(""); l.push("## Contexte"); l.push(p.resume.trim()); }
     if ((p.prochaine || "").trim()) { l.push(""); l.push("## Prochaine action"); l.push(p.prochaine.trim()); }
-    var js = (p.journal || []).slice().sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+    var js = Array.isArray(p.jalons) ? p.jalons : [];
     if (js.length) {
+      l.push(""); l.push("## Jalons & Avancement");
+      js.forEach(function (j) { l.push("- [" + (j.fait ? "x" : " ") + "] " + j.texte); });
+    }
+    var jnl = (p.journal || []).slice().sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+    if (jnl.length) {
       l.push(""); l.push("## Journal");
-      js.forEach(function (j) { l.push("- " + dateCourte(j.date) + " \u2014 " + j.texte.replace(/\n/g, " ")); });
+      jnl.forEach(function (j) { l.push("- " + dateCourte(j.date) + " \u2014 " + j.texte.replace(/\n/g, " ")); });
     }
     return l.join("\n");
   }
@@ -910,6 +1047,7 @@
       d.projets.forEach(function (p) {
         if (!p || !p.id) return;
         p.journal = Array.isArray(p.journal) ? p.journal : [];
+        p.jalons = Array.isArray(p.jalons) ? p.jalons : [];
         p.liens = p.liens && typeof p.liens === "object" ? p.liens : {};
         if (index[p.id] != null) { state.projets[index[p.id]] = p; majs++; }
         else { state.projets.push(p); ajoutes++; }
@@ -1215,9 +1353,78 @@
     if (e.target === this) fermerModale();
   });
 
+  function renderFlux() {
+    var d = document.getElementById("detail"); if (!d) return;
+    var allLogs = [];
+    state.projets.forEach(function (p) {
+      (p.journal || []).forEach(function (j) {
+        allLogs.push({ journal: j, projet: p });
+      });
+    });
+    allLogs.sort(function (a, b) { return new Date(b.journal.date) - new Date(a.journal.date); });
+
+    var h = "<div class='feed-view'>" +
+      "<div class='feed-head'>" +
+        "<div><h2>&#9889; Flux d'Activit\u00e9 Global</h2>" +
+        "<span class='feed-sub'>" + allLogs.length + " entr\u00e9e" + (allLogs.length > 1 ? "s" : "") + " enregistr\u00e9e" + (allLogs.length > 1 ? "s" : "") + " sur " + state.projets.length + " projet" + (state.projets.length > 1 ? "s" : "") + "</span></div>" +
+      "</div>";
+
+    if (!allLogs.length) {
+      h += "<div class='blank'><h2>Aucune activit\u00e9 pour l'instant</h2><p>Ajoute des entr\u00e9es dans le journal de tes projets pour voir l'historique complet ici.</p></div></div>";
+      d.innerHTML = h;
+      return;
+    }
+
+    h += "<ul class='feed-list'>" + allLogs.map(function (item) {
+      var p = item.projet, j = item.journal;
+      var s = statut(p.statut), o = outil(p.outil);
+      return "<li class='feed-card'>" +
+        "<div class='feed-top'>" +
+          "<a class='feed-pname' data-goto-p='" + p.id + "'>" + esc(p.nom || "Projet sans titre") + "</a>" +
+          "<span class='pill' style='--stat:" + s.v + "'>" + s.nom + "</span>" +
+          "<span class='tool' style='--tool:" + o.c + "'>" + esc(o.nom) + "</span>" +
+          "<span class='feed-time' title='" + esc(j.date) + "'>" + dateCourte(j.date) + " (" + relatif(j.date) + ")</span>" +
+        "</div>" +
+        "<div class='feed-body'>" + esc(j.texte) + "</div>" +
+      "</li>";
+    }).join("") + "</ul></div>";
+
+    d.innerHTML = h;
+    d.scrollTop = 0;
+
+    Array.prototype.forEach.call(d.querySelectorAll("[data-goto-p]"), function (el) {
+      el.addEventListener("click", function (e) {
+        e.preventDefault();
+        var pid = this.getAttribute("data-goto-p");
+        state.sel = pid;
+        state.vue = "projets";
+        document.getElementById("app").classList.add("open");
+        updateViewTabs();
+        renderListe(); renderDetail();
+      });
+    });
+  }
+
+  function updateViewTabs() {
+    var tp = document.getElementById("tab-projets");
+    var tf = document.getElementById("tab-flux");
+    if (tp && tf) {
+      tp.classList.toggle("active", state.vue === "projets");
+      tf.classList.toggle("active", state.vue === "flux");
+    }
+  }
+
+  document.getElementById("tab-projets").addEventListener("click", function () {
+    state.vue = "projets"; updateViewTabs(); renderDetail();
+  });
+  document.getElementById("tab-flux").addEventListener("click", function () {
+    state.vue = "flux"; updateViewTabs(); renderFlux();
+  });
+
   document.getElementById("list").addEventListener("click", function (e) {
     var c = e.target.closest(".card"); if (!c) return;
     state.sel = c.getAttribute("data-id");
+    if (state.vue !== "projets") { state.vue = "projets"; updateViewTabs(); }
     document.getElementById("app").classList.add("open");
     renderListe(); renderDetail();
   });
