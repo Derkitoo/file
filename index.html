@@ -1,0 +1,1279 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fil &#8212; suivi de projets IA</title>
+<style>
+  :root {
+    --ground: #EDF0EF;
+    --surface: #FFFFFF;
+    --surface-2: #F5F7F6;
+    --ink: #0E1A19;
+    --ink-2: #3A4C4A;
+    --muted: #6B7B79;
+    --line: #D7DEDC;
+    --line-strong: #BCC7C5;
+    --accent: #0C6B63;
+    --accent-ink: #085049;
+    --accent-wash: #E0EDEB;
+    --on-accent: #FFFFFF;
+    --brass: #8A6210;
+    --brass-wash: #F3EBD9;
+    --s-idee: #5D6E93;
+    --s-cours: #0C6B63;
+    --s-pause: #8A6210;
+    --s-fini: #3E7431;
+    --s-stop: #7E8886;
+    --danger: #A33124;
+    --shadow: 0 1px 2px rgba(14,26,25,.05), 0 8px 24px -12px rgba(14,26,25,.18);
+    --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --body: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --r: 6px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0C1312;
+      --surface: #141D1C;
+      --surface-2: #1A2523;
+      --ink: #E4EBE9;
+      --ink-2: #B4C2BF;
+      --muted: #869492;
+      --line: #26312F;
+      --line-strong: #35443F;
+      --accent: #4FBFAF;
+      --accent-ink: #7FD6C8;
+      --accent-wash: #16302D;
+      --on-accent: #06201D;
+      --brass: #C79B3E;
+      --brass-wash: #2C2517;
+      --s-idee: #8FA1C7;
+      --s-cours: #4FBFAF;
+      --s-pause: #C79B3E;
+      --s-fini: #79B267;
+      --s-stop: #7E8B89;
+      --danger: #E0806F;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 28px -14px rgba(0,0,0,.7);
+    }
+  }
+  :root[data-theme="light"] {
+    --ground: #EDF0EF; --surface: #FFFFFF; --surface-2: #F5F7F6;
+    --ink: #0E1A19; --ink-2: #3A4C4A; --muted: #6B7B79;
+    --line: #D7DEDC; --line-strong: #BCC7C5;
+    --accent: #0C6B63; --accent-ink: #085049; --accent-wash: #E0EDEB; --on-accent: #FFFFFF;
+    --brass: #8A6210; --brass-wash: #F3EBD9;
+    --s-idee: #5D6E93; --s-cours: #0C6B63; --s-pause: #8A6210; --s-fini: #3E7431; --s-stop: #7E8886;
+    --danger: #A33124;
+    --shadow: 0 1px 2px rgba(14,26,25,.05), 0 8px 24px -12px rgba(14,26,25,.18);
+  }
+  :root[data-theme="dark"] {
+    --ground: #0C1312; --surface: #141D1C; --surface-2: #1A2523;
+    --ink: #E4EBE9; --ink-2: #B4C2BF; --muted: #869492;
+    --line: #26312F; --line-strong: #35443F;
+    --accent: #4FBFAF; --accent-ink: #7FD6C8; --accent-wash: #16302D; --on-accent: #06201D;
+    --brass: #C79B3E; --brass-wash: #2C2517;
+    --s-idee: #8FA1C7; --s-cours: #4FBFAF; --s-pause: #C79B3E; --s-fini: #79B267; --s-stop: #7E8B89;
+    --danger: #E0806F;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 28px -14px rgba(0,0,0,.7);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--ground); color: var(--ink);
+    font-family: var(--body); font-size: 15px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::placeholder { color: var(--muted); opacity: .75; }
+
+  .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+
+  /* ---------- topbar ---------- */
+  .topbar {
+    display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+    padding: 12px 20px; background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand h1 {
+    font-family: var(--display); font-size: 22px; font-weight: 600;
+    margin: 0; letter-spacing: -.01em;
+  }
+  .brand .tag {
+    margin: 0; font-family: var(--mono); font-size: 10.5px; letter-spacing: .09em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .thread { width: 26px; height: 14px; flex: none; color: var(--accent); }
+  .stats {
+    display: flex; gap: 18px; flex-wrap: wrap; margin-right: auto;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .04em;
+    color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .stats b { color: var(--ink); font-weight: 600; }
+  .stats .warn { color: var(--brass); }
+  .bar-actions { display: flex; gap: 8px; align-items: center; }
+
+  .search {
+    display: flex; align-items: center; gap: 7px;
+    border: 1px solid var(--line-strong); border-radius: var(--r);
+    background: var(--surface-2); padding: 0 9px; height: 32px;
+  }
+  .search input { border: 0; background: none; width: 170px; font-size: 13.5px; }
+  .search input:focus { outline: none; }
+  .search svg { width: 13px; height: 13px; color: var(--muted); flex: none; }
+
+  .btn {
+    height: 32px; padding: 0 12px; border-radius: var(--r); cursor: pointer;
+    border: 1px solid var(--line-strong); background: var(--surface);
+    font-size: 13.5px; display: inline-flex; align-items: center; gap: 6px;
+    transition: background .12s, border-color .12s;
+  }
+  .btn:hover { background: var(--surface-2); border-color: var(--muted); }
+  .btn-primary {
+    background: var(--accent); border-color: var(--accent);
+    color: var(--on-accent); font-weight: 500;
+  }
+  .btn-primary:hover { background: var(--accent-ink); border-color: var(--accent-ink); }
+  .btn-ghost { border-color: transparent; background: none; color: var(--muted); }
+  .btn-ghost:hover { background: var(--surface-2); color: var(--ink); }
+  .btn-danger:hover { color: var(--danger); border-color: var(--danger); background: none; }
+
+  /* ---------- panes ---------- */
+  .panes { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; flex: 1; min-height: 0; }
+  .listpane {
+    display: flex; flex-direction: column; min-height: 0;
+    border-right: 1px solid var(--line); background: var(--ground);
+  }
+  .filters {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    padding: 10px 14px; border-bottom: 1px solid var(--line);
+  }
+  .chip {
+    border: 1px solid var(--line-strong); background: transparent; cursor: pointer;
+    border-radius: 100px; padding: 3px 10px; font-size: 12px; color: var(--ink-2);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .chip:hover { border-color: var(--muted); }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--ground); border-color: var(--ink); }
+  .chip .n { font-family: var(--mono); font-size: 10.5px; opacity: .7; font-variant-numeric: tabular-nums; }
+  .filters select {
+    margin-left: auto; height: 26px; border-radius: var(--r); font-size: 12px;
+    border: 1px solid var(--line-strong); background: var(--surface); padding: 0 4px;
+  }
+
+  .list { list-style: none; margin: 0; padding: 6px; overflow-y: auto; flex: 1; }
+  .card {
+    width: 100%; text-align: left; cursor: pointer; display: block;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 8px; padding: 11px 13px 11px 15px; margin-bottom: 6px;
+    position: relative; overflow: hidden;
+    transition: border-color .12s, transform .12s;
+  }
+  .card::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--stat, var(--muted));
+  }
+  .card:hover { border-color: var(--line-strong); }
+  .card[aria-current="true"] { border-color: var(--accent); background: var(--accent-wash); }
+  .card-top { display: flex; align-items: baseline; gap: 8px; }
+  .card-name {
+    font-family: var(--display); font-size: 16px; font-weight: 600; letter-spacing: -.005em;
+    flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .card-when {
+    font-family: var(--mono); font-size: 10.5px; color: var(--muted); flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .card-when.stale { color: var(--brass); }
+  .card-meta { display: flex; align-items: center; gap: 7px; margin-top: 5px; }
+  .card-next {
+    margin-top: 7px; font-size: 12.5px; color: var(--ink-2); display: flex; gap: 6px;
+    line-height: 1.35;
+  }
+  .card-next .arrow { color: var(--accent); flex: none; font-weight: 600; }
+  .card-next.none { color: var(--muted); font-style: italic; }
+
+  .pill {
+    font-family: var(--mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 3px; white-space: nowrap;
+    color: var(--stat); border: 1px solid currentColor; opacity: .95;
+  }
+  .tool {
+    font-size: 11.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px;
+  }
+  .tool::before {
+    content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--tool, var(--muted));
+  }
+
+  .empty {
+    padding: 40px 24px; text-align: center; color: var(--muted); font-size: 13.5px;
+  }
+
+  /* ---------- detail ---------- */
+  .detail { overflow-y: auto; background: var(--surface); min-height: 0; }
+  .detail-inner { max-width: 720px; padding: 26px 34px 80px; }
+  .blank {
+    height: 100%; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 14px; text-align: center; color: var(--muted); padding: 30px;
+  }
+  .blank h2 { font-family: var(--display); font-size: 21px; color: var(--ink); margin: 0; font-weight: 600; }
+  .blank p { margin: 0; max-width: 42ch; font-size: 14px; line-height: 1.6; }
+
+  .d-head { display: flex; gap: 10px; align-items: flex-start; }
+  .name-input {
+    font-family: var(--display); font-size: 27px; font-weight: 600; letter-spacing: -.015em;
+    border: 0; background: none; width: 100%; padding: 0 0 2px; margin: 0 0 10px;
+    border-bottom: 1px solid transparent;
+  }
+  .name-input:focus { outline: none; border-bottom-color: var(--accent); }
+
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 22px; }
+  .sel {
+    height: 30px; border-radius: var(--r); border: 1px solid var(--line-strong);
+    background: var(--surface-2); padding: 0 8px; font-size: 13px; cursor: pointer;
+  }
+  .stamp {
+    font-family: var(--mono); font-size: 10.5px; color: var(--muted); letter-spacing: .03em;
+    margin-left: auto;
+  }
+
+  .block { margin-bottom: 26px; }
+  .lbl {
+    font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); display: block; margin-bottom: 7px;
+  }
+  textarea.field, input.field {
+    width: 100%; border: 1px solid var(--line); background: var(--surface-2);
+    border-radius: var(--r); padding: 8px 10px; font-size: 14px; resize: vertical;
+  }
+  textarea.field:focus, input.field:focus { border-color: var(--accent); background: var(--surface); }
+
+  .next-box {
+    border: 1px solid var(--accent); background: var(--accent-wash);
+    border-radius: 8px; padding: 12px 14px;
+  }
+  .next-box .lbl { color: var(--accent-ink); margin-bottom: 5px; }
+  .next-box textarea {
+    width: 100%; border: 0; background: none; resize: none; font-size: 15px;
+    line-height: 1.45; padding: 0; overflow: hidden;
+  }
+  .next-box textarea:focus { outline: none; }
+
+  .links { display: grid; gap: 7px; }
+  .link-row {
+    display: grid; grid-template-columns: 108px 1fr auto; gap: 8px; align-items: center;
+  }
+  .link-row > span {
+    font-size: 12.5px; color: var(--muted); text-align: right;
+  }
+  .link-row input {
+    border: 1px solid transparent; border-bottom-color: var(--line); background: none;
+    padding: 5px 7px; font-size: 13px; font-family: var(--mono); min-width: 0;
+    border-radius: 4px; color: var(--ink-2);
+  }
+  .link-row input:focus { border-color: var(--accent); background: var(--surface-2); }
+  .link-row a {
+    color: var(--accent); font-size: 12px; text-decoration: none; padding: 2px 6px;
+    border: 1px solid var(--line); border-radius: 4px; white-space: nowrap;
+  }
+  .link-row a:hover { border-color: var(--accent); }
+  .link-row .spacer { width: 0; }
+
+  .jform { display: flex; gap: 8px; margin-bottom: 14px; }
+  .jform textarea {
+    flex: 1; border: 1px solid var(--line); background: var(--surface-2);
+    border-radius: var(--r); padding: 8px 10px; font-size: 13.5px; resize: vertical; min-height: 38px;
+  }
+  .jform textarea:focus { border-color: var(--accent); background: var(--surface); }
+  .journal { list-style: none; margin: 0; padding: 0; }
+  .jitem {
+    display: grid; grid-template-columns: 88px 1fr auto; gap: 12px; align-items: baseline;
+    padding: 9px 0; border-top: 1px solid var(--line); font-size: 13.5px;
+  }
+  .jitem time {
+    font-family: var(--mono); font-size: 10.5px; color: var(--muted); letter-spacing: .02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .jitem p { margin: 0; white-space: pre-wrap; line-height: 1.5; color: var(--ink-2); }
+  .jitem .x { opacity: 0; transition: opacity .12s; }
+  .jitem:hover .x { opacity: 1; }
+  .jempty { font-size: 13px; color: var(--muted); font-style: italic; padding-top: 4px; }
+
+  .d-foot { display: flex; gap: 8px; margin-top: 34px; padding-top: 16px; border-top: 1px solid var(--line); }
+
+  /* ---------- relance, epinglage, garde-fou ---------- */
+  .stats .lien {
+    border: 0; background: none; padding: 0; cursor: pointer; font: inherit;
+    letter-spacing: inherit; border-bottom: 1px dashed currentColor;
+  }
+  .stats .lien:hover { color: var(--ink); }
+  .chip-alerte { border-color: var(--brass); color: var(--brass); }
+  .chip-alerte:hover { border-color: var(--brass); background: var(--brass-wash); }
+  .chip-alerte[aria-pressed="true"] {
+    background: var(--brass); border-color: var(--brass); color: var(--surface);
+  }
+
+  .pin-mark { color: var(--accent); font-size: 9px; line-height: 1; flex: none; }
+  .card.pin::before { width: 3px; background: var(--accent); }
+  .btn-pin { color: var(--muted); }
+  .btn-pin span { font-size: 9px; }
+  .btn-pin.on { color: var(--accent); border-color: var(--accent); background: var(--accent-wash); }
+
+  .bandeau {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 9px 20px; background: var(--brass-wash);
+    border-bottom: 1px solid var(--line); font-size: 13px;
+  }
+  .bandeau[hidden] { display: none; }
+  .bandeau .b-txt { margin-right: auto; color: var(--ink-2); line-height: 1.4; }
+
+  /* ---------- scan de dossier ---------- */
+  .modal {
+    position: fixed; inset: 0; z-index: 60; padding: 24px;
+    background: rgba(6,14,13,.58); display: flex; align-items: center; justify-content: center;
+  }
+  .modal[hidden] { display: none; }
+  .sheet {
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px;
+    box-shadow: var(--shadow); width: min(720px, 100%); max-height: 86vh;
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .sheet > header { padding: 16px 20px 13px; border-bottom: 1px solid var(--line); }
+  .sheet h2 { font-family: var(--display); font-size: 19px; margin: 0 0 4px; font-weight: 600; }
+  .sheet > header p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .sheet-body { overflow-y: auto; padding: 4px 20px 14px; flex: 1; min-height: 0; }
+  .sheet > footer {
+    padding: 12px 20px; border-top: 1px solid var(--line);
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  .sheet .count { font-size: 12.5px; color: var(--muted); margin-right: auto; }
+  .scan-row {
+    display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid var(--line);
+  }
+  .scan-row:last-child { border-bottom: 0; }
+  .scan-row input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+  .scan-name { font-size: 14px; font-weight: 500; }
+  .scan-sub {
+    display: block; font-family: var(--mono); font-size: 11px; color: var(--muted);
+    margin-top: 3px; letter-spacing: .02em;
+  }
+  .scan-row select {
+    height: 27px; font-size: 12px; border-radius: 4px; padding: 0 4px; cursor: pointer;
+    border: 1px solid var(--line-strong); background: var(--surface-2);
+  }
+  .scan-row.dup { opacity: .5; }
+  .scan-row.dup .scan-sub { color: var(--brass); }
+  .progress { padding: 34px 4px; text-align: center; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+  .note {
+    font-size: 12.5px; color: var(--muted); line-height: 1.5; margin: 12px 0 0;
+    padding-top: 12px; border-top: 1px solid var(--line);
+  }
+
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 20px);
+    background: var(--ink); color: var(--ground); padding: 8px 16px; border-radius: 100px;
+    font-size: 13px; box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s; z-index: 50;
+  }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+  .back { display: none; }
+
+  @media (max-width: 900px) {
+    .panes { grid-template-columns: 1fr; }
+    .detail { display: none; }
+    .app.open .listpane { display: none; }
+    .app.open .detail { display: block; }
+    .back { display: inline-flex; }
+    .detail-inner { padding: 18px 18px 70px; }
+    .stats { order: 3; width: 100%; margin: 0; }
+    .search input { width: 100%; }
+    .search { flex: 1; }
+    .link-row { grid-template-columns: 1fr; gap: 2px; }
+    .link-row > span { text-align: left; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="thread" viewBox="0 0 26 14" fill="none" aria-hidden="true">
+        <path d="M1 12C4 12 4 2 7 2s3 10 6 10 3-10 6-10 3 10 6 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <h1>Fil</h1>
+      <p class="tag">suivi de projets IA</p>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="bar-actions">
+      <label class="search">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <input id="q" type="search" placeholder="Rechercher&#8230;" aria-label="Rechercher un projet">
+      </label>
+      <button class="btn" id="btn-export" title="Sauvegarder une copie de tes donn&#233;es">Exporter</button>
+      <button class="btn" id="btn-import" title="Recharger une sauvegarde">Importer</button>
+      <button class="btn" id="btn-scan" title="Detecter les projets deja sur ton disque">Scanner un dossier</button>
+      <button class="btn btn-primary" id="btn-new">+ Projet</button>
+      <input type="file" id="file" accept="application/json,.json" hidden>
+      <input type="file" id="dir" webkitdirectory directory multiple hidden>
+    </div>
+  </header>
+
+  <div class="bandeau" id="bandeau" hidden></div>
+
+  <main class="panes">
+    <section class="listpane">
+      <div class="filters" id="filters"></div>
+      <ul class="list" id="list"></ul>
+    </section>
+    <section class="detail" id="detail"></section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-titre">
+  <div class="sheet">
+    <header>
+      <h2 id="modal-titre">Scanner un dossier</h2>
+      <p id="modal-sous"></p>
+    </header>
+    <div class="sheet-body" id="modal-corps"></div>
+    <footer id="modal-pied"></footer>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "fil.projets.v1";
+
+  var STATUTS = [
+    { id: "idee",   nom: "Id\u00e9e",     v: "var(--s-idee)" },
+    { id: "cours",  nom: "En cours", v: "var(--s-cours)" },
+    { id: "pause",  nom: "En pause", v: "var(--s-pause)" },
+    { id: "fini",   nom: "Termin\u00e9",  v: "var(--s-fini)" },
+    { id: "stop",   nom: "Abandonn\u00e9",v: "var(--s-stop)" }
+  ];
+  var OUTILS = [
+    { id: "claude",      nom: "Claude",      c: "#C56B3E" },
+    { id: "claude-code", nom: "Claude Code", c: "#0C6B63" },
+    { id: "chatgpt",     nom: "ChatGPT",     c: "#3E9C7C" },
+    { id: "antigravity", nom: "Antigravity", c: "#5D6E93" },
+    { id: "gemini",      nom: "Gemini",      c: "#4A73C4" },
+    { id: "cursor",      nom: "Cursor",      c: "#7E5DA8" },
+    { id: "v0",          nom: "v0",          c: "#8A8A8A" },
+    { id: "lovable",     nom: "Lovable",     c: "#C0507E" },
+    { id: "autre",       nom: "Autre",       c: "#7E8886" }
+  ];
+  var LIENS = [
+    { id: "conversation", nom: "Conversation", ph: "https://claude.ai/chat/\u2026" },
+    { id: "artifact",     nom: "App / d\u00e9mo",   ph: "https://\u2026" },
+    { id: "repo",         nom: "D\u00e9p\u00f4t Git",    ph: "https://github.com/\u2026" },
+    { id: "dossier",      nom: "Dossier local",ph: "~/Projets/mon-app" }
+  ];
+
+  var state = {
+    projets: [], sel: null, filtre: "tous", outil: "tous", tri: "activite", q: "",
+    exporteLe: null, bandeauMasque: false
+  };
+
+  /* ---------- persistence ---------- */
+  function charger() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var d = JSON.parse(raw);
+        if (d && Array.isArray(d.projets)) state.projets = d.projets;
+        if (d && d.exporteLe) state.exporteLe = d.exporteLe;
+      }
+    } catch (e) { /* stockage indisponible : la session reste utilisable */ }
+  }
+  function sauver() {
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, projets: state.projets, exporteLe: state.exporteLe })); }
+    catch (e) { toast("Sauvegarde impossible dans ce navigateur \u2014 pense \u00e0 exporter."); }
+  }
+
+  /* ---------- utils ---------- */
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function statut(id) { for (var i = 0; i < STATUTS.length; i++) if (STATUTS[i].id === id) return STATUTS[i]; return STATUTS[0]; }
+  function outil(id) { for (var i = 0; i < OUTILS.length; i++) if (OUTILS[i].id === id) return OUTILS[i]; return OUTILS[OUTILS.length - 1]; }
+  function jours(iso) { return Math.floor((Date.now() - new Date(iso).getTime()) / 86400000); }
+  function relatif(iso) {
+    var j = jours(iso);
+    if (j <= 0) return "aujourd\u2019hui";
+    if (j === 1) return "hier";
+    if (j < 7) return "il y a " + j + " j";
+    if (j < 31) return "il y a " + Math.floor(j / 7) + " sem";
+    if (j < 365) return "il y a " + Math.floor(j / 30) + " mois";
+    return "il y a " + Math.floor(j / 365) + " an" + (j >= 730 ? "s" : "");
+  }
+  function dateCourte(iso) {
+    return new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "2-digit" });
+  }
+  function estFige(p) { return (p.statut === "cours") && jours(p.majLe) >= 14; }
+  // Un projet vivant qui n'avance plus, ou qui n'a pas de prochaine action : c'est ce qui decroche.
+  function aRelancer(p) {
+    if (p.statut !== "cours" && p.statut !== "pause") return false;
+    return !(p.prochaine || "").trim() || jours(p.majLe) >= 14;
+  }
+  function url(v) {
+    v = (v || "").trim();
+    return /^(https?:\/\/|mailto:)/i.test(v) ? v : null;
+  }
+
+  var toastT;
+  function toast(msg) {
+    var el = document.getElementById("toast");
+    el.textContent = msg; el.classList.add("on");
+    clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove("on"); }, 2600);
+  }
+
+  /* ---------- mod\u00e8le ---------- */
+  function nouveau() {
+    var now = new Date().toISOString();
+    return {
+      id: uid(), nom: "", outil: "claude", statut: "idee",
+      resume: "", prochaine: "", liens: {}, journal: [],
+      creeLe: now, majLe: now
+    };
+  }
+  function get(id) { for (var i = 0; i < state.projets.length; i++) if (state.projets[i].id === id) return state.projets[i]; return null; }
+  function touche(p) { p.majLe = new Date().toISOString(); }
+
+  /* ---------- filtres / tri ---------- */
+  function visibles() {
+    var q = state.q.trim().toLowerCase();
+    var out = state.projets.filter(function (p) {
+      if (state.filtre === "relancer") { if (!aRelancer(p)) return false; }
+      else if (state.filtre !== "tous" && p.statut !== state.filtre) return false;
+      if (state.outil !== "tous" && p.outil !== state.outil) return false;
+      if (!q) return true;
+      var blob = [p.nom, p.resume, p.prochaine, outil(p.outil).nom]
+        .concat(Object.keys(p.liens || {}).map(function (k) { return p.liens[k]; }))
+        .concat((p.journal || []).map(function (j) { return j.texte; }))
+        .join(" ").toLowerCase();
+      return blob.indexOf(q) !== -1;
+    });
+    var ordre = { cours: 0, idee: 1, pause: 2, fini: 3, stop: 4 };
+    out.sort(function (a, b) {
+      // Les projets epingles restent en tete, quel que soit le tri choisi.
+      if (!a.epingle !== !b.epingle) return a.epingle ? -1 : 1;
+      if (state.tri === "nom") return (a.nom || "").localeCompare(b.nom || "", "fr");
+      if (state.tri === "statut") {
+        if (ordre[a.statut] !== ordre[b.statut]) return ordre[a.statut] - ordre[b.statut];
+      }
+      return new Date(b.majLe) - new Date(a.majLe);
+    });
+    return out;
+  }
+
+  /* ---------- rendu : stats ---------- */
+  function renderStats() {
+    var n = state.projets.length;
+    var cours = state.projets.filter(function (p) { return p.statut === "cours"; }).length;
+    var sansAction = state.projets.filter(function (p) {
+      return (p.statut === "cours" || p.statut === "pause") && !(p.prochaine || "").trim();
+    }).length;
+    var figes = state.projets.filter(estFige).length;
+    var h = "<span><b>" + n + "</b> projet" + (n > 1 ? "s" : "") + "</span>" +
+            "<span><b>" + cours + "</b> en cours</span>";
+    if (figes) h += "<button class='warn lien' data-f='relancer'><b>" + figes + "</b> sans activit\u00e9 depuis 2 sem.</button>";
+    if (sansAction) h += "<button class='warn lien' data-f='relancer'><b>" + sansAction + "</b> sans prochaine action</button>";
+    document.getElementById("stats").innerHTML = h;
+  }
+
+  /* ---------- rendu : filtres ---------- */
+  function renderFiltres() {
+    var f = document.getElementById("filters");
+    var compte = {};
+    state.projets.forEach(function (p) { compte[p.statut] = (compte[p.statut] || 0) + 1; });
+    var relancer = state.projets.filter(aRelancer).length;
+    var h = "<button class='chip' data-f='tous' aria-pressed='" + (state.filtre === "tous") + "'>Tous <span class='n'>" + state.projets.length + "</span></button>";
+    if (relancer || state.filtre === "relancer") {
+      h += "<button class='chip chip-alerte' data-f='relancer' aria-pressed='" + (state.filtre === "relancer") +
+           "' title='Projets en cours ou en pause qui n&#39;avancent plus, ou sans prochaine action'>" +
+           "\u00c0 relancer <span class='n'>" + relancer + "</span></button>";
+    }
+    STATUTS.forEach(function (s) {
+      var n = compte[s.id] || 0;
+      if (!n && state.filtre !== s.id) return;
+      h += "<button class='chip' data-f='" + s.id + "' aria-pressed='" + (state.filtre === s.id) + "'>" + s.nom + " <span class='n'>" + n + "</span></button>";
+    });
+    h += "<select id='tri' aria-label='Trier'>" +
+      "<option value='activite'" + (state.tri === "activite" ? " selected" : "") + ">Activit\u00e9 r\u00e9cente</option>" +
+      "<option value='statut'" + (state.tri === "statut" ? " selected" : "") + ">Statut</option>" +
+      "<option value='nom'" + (state.tri === "nom" ? " selected" : "") + ">Nom</option>" +
+      "</select>";
+    f.innerHTML = h;
+  }
+
+  /* ---------- rendu : liste ---------- */
+  function renderListe() {
+    var ul = document.getElementById("list");
+    var items = visibles();
+    if (!items.length) {
+      ul.innerHTML = "<li class='empty'>" +
+        (state.filtre === "relancer" && state.projets.length
+          ? "Rien \u00e0 relancer.<br>Chaque projet actif a sa prochaine action et a boug\u00e9 r\u00e9cemment."
+          : state.projets.length
+          ? "Aucun projet ne correspond."
+          : "Rien pour l\u2019instant.<br>Ajoute ton premier projet avec \u00ab + Projet \u00bb.") +
+        "</li>";
+      return;
+    }
+    ul.innerHTML = items.map(function (p) {
+      var s = statut(p.statut), o = outil(p.outil);
+      var stale = estFige(p);
+      var next = (p.prochaine || "").trim();
+      return "<li><button class='card" + (p.epingle ? " pin" : "") + "' data-id='" + p.id + "' aria-current='" + (state.sel === p.id) + "' style='--stat:" + s.v + "'>" +
+        "<span class='card-top'>" +
+          (p.epingle ? "<span class='pin-mark' aria-label='\u00c9pingl\u00e9' title='\u00c9pingl\u00e9'>\u25c6</span>" : "") +
+          "<span class='card-name'>" + (esc(p.nom) || "<span style='color:var(--muted)'>Sans titre</span>") + "</span>" +
+          "<span class='card-when" + (stale ? " stale" : "") + "'>" + relatif(p.majLe) + "</span>" +
+        "</span>" +
+        "<span class='card-meta'>" +
+          "<span class='pill' style='--stat:" + s.v + "'>" + s.nom + "</span>" +
+          "<span class='tool' style='--tool:" + o.c + "'>" + esc(o.nom) + "</span>" +
+        "</span>" +
+        (next
+          ? "<span class='card-next'><span class='arrow'>\u2192</span><span>" + esc(next) + "</span></span>"
+          : (p.statut === "cours" || p.statut === "pause"
+              ? "<span class='card-next none'>Prochaine action \u00e0 d\u00e9finir</span>" : "")) +
+      "</button></li>";
+    }).join("");
+  }
+
+  /* ---------- rendu : d\u00e9tail ---------- */
+  function renderDetail() {
+    var d = document.getElementById("detail");
+    var p = get(state.sel);
+    if (!p) {
+      d.innerHTML = "<div class='blank'>" +
+        "<h2>Reprends le fil</h2>" +
+        "<p>S\u00e9lectionne un projet \u00e0 gauche, ou cr\u00e9e-en un. Chaque fiche garde le lien vers la conversation d\u2019origine, la prochaine action \u00e0 faire, et le journal de ce qui s\u2019est pass\u00e9.</p>" +
+        "</div>";
+      return;
+    }
+    var h = "<div class='detail-inner'>";
+    h += "<div class='d-head'><button class='btn btn-ghost back' id='back'>\u2190 Liste</button></div>";
+    h += "<input class='name-input' id='f-nom' value='" + esc(p.nom) + "' placeholder='Nom du projet' aria-label='Nom du projet'>";
+
+    h += "<div class='row'>";
+    h += "<select class='sel' id='f-statut' aria-label='Statut'>" + STATUTS.map(function (s) {
+      return "<option value='" + s.id + "'" + (p.statut === s.id ? " selected" : "") + ">" + s.nom + "</option>";
+    }).join("") + "</select>";
+    h += "<select class='sel' id='f-outil' aria-label='Outil'>" + OUTILS.map(function (o) {
+      return "<option value='" + o.id + "'" + (p.outil === o.id ? " selected" : "") + ">" + o.nom + "</option>";
+    }).join("") + "</select>";
+    h += "<button class='btn btn-pin" + (p.epingle ? " on" : "") + "' id='f-epingle' aria-pressed='" + !!p.epingle + "'>" +
+         "<span aria-hidden='true'>\u25c6</span> " + (p.epingle ? "\u00c9pingl\u00e9" : "\u00c9pingler") + "</button>";
+    h += "<span class='stamp'>cr\u00e9\u00e9 le " + dateCourte(p.creeLe) + " \u00b7 activit\u00e9 " + relatif(p.majLe) + "</span>";
+    h += "</div>";
+
+    h += "<div class='block next-box'><label class='lbl' for='f-prochaine'>Prochaine action</label>" +
+         "<textarea id='f-prochaine' rows='1' placeholder='Ex. relancer Claude avec le bug de connexion'>" + esc(p.prochaine) + "</textarea></div>";
+
+    h += "<div class='block'><label class='lbl' for='f-resume'>De quoi il s\u2019agit</label>" +
+         "<textarea class='field' id='f-resume' rows='3' placeholder='Le but du projet, la stack, ce qui marche d\u00e9j\u00e0\u2026'>" + esc(p.resume) + "</textarea></div>";
+
+    h += "<div class='block'><span class='lbl'>O\u00f9 le retrouver</span><div class='links'>";
+    LIENS.forEach(function (l) {
+      var v = (p.liens && p.liens[l.id]) || "";
+      var u = url(v);
+      h += "<div class='link-row'><span>" + l.nom + "</span>" +
+        "<input data-lien='" + l.id + "' value='" + esc(v) + "' placeholder='" + esc(l.ph) + "' aria-label='" + l.nom + "'>" +
+        (u ? "<a href='" + esc(u) + "' target='_blank' rel='noopener noreferrer'>Ouvrir \u2197</a>" : "<span class='spacer'></span>") +
+      "</div>";
+    });
+    h += "</div></div>";
+
+    h += "<div class='block'><span class='lbl'>Journal</span>" +
+      "<div class='jform'><textarea id='j-texte' rows='1' placeholder='Ce que tu viens de faire ou de d\u00e9couvrir\u2026'></textarea>" +
+      "<button class='btn' id='j-add'>Noter</button></div>" +
+      "<ul class='journal' id='journal'></ul></div>";
+
+    h += "<div class='d-foot'>" +
+      "<button class='btn' id='btn-copier'>Copier le r\u00e9cap</button>" +
+      "<button class='btn btn-ghost btn-danger' id='btn-suppr' style='margin-left:auto'>Supprimer</button>" +
+      "</div></div>";
+
+    d.innerHTML = h;
+    d.scrollTop = 0;
+    renderJournal();
+    autoGrow(document.getElementById("f-prochaine"));
+    brancherDetail(p);
+  }
+
+  function renderJournal() {
+    var p = get(state.sel); if (!p) return;
+    var ul = document.getElementById("journal"); if (!ul) return;
+    var js = (p.journal || []).slice().sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+    if (!js.length) { ul.innerHTML = "<li class='jempty'>Aucune entr\u00e9e. Note ce que tu fais, ton toi de la semaine prochaine te remerciera.</li>"; return; }
+    ul.innerHTML = js.map(function (j) {
+      return "<li class='jitem'><time datetime='" + esc(j.date) + "'>" + dateCourte(j.date) + "</time>" +
+        "<p>" + esc(j.texte) + "</p>" +
+        "<button class='btn btn-ghost x' data-j='" + j.id + "' title='Supprimer cette entr\u00e9e' aria-label='Supprimer cette entr\u00e9e'>\u00d7</button></li>";
+    }).join("");
+  }
+
+  function autoGrow(t) {
+    if (!t) return;
+    t.style.height = "auto";
+    t.style.height = (t.scrollHeight + 2) + "px";
+  }
+
+  /* ---------- branchements ---------- */
+  function majLegere() { renderListe(); renderStats(); renderFiltres(); renderBandeau(); }
+
+  /* ---------- rendu : garde-fou sauvegarde ---------- */
+  function renderBandeau() {
+    var b = document.getElementById("bandeau");
+    var age = state.exporteLe ? jours(state.exporteLe) : null;
+    var du = state.projets.length >= 2 && !state.bandeauMasque && (age === null || age >= 30);
+    b.hidden = !du;
+    if (!du) return;
+    b.innerHTML = "<span class='b-txt'>" +
+      (age === null
+        ? "Tes projets ne vivent que dans ce navigateur. Une sauvegarde et ils survivent \u00e0 un vidage de cache."
+        : "Derni\u00e8re sauvegarde il y a " + Math.floor(age / 30) + " mois. Tes projets ne vivent que dans ce navigateur.") +
+      "</span>" +
+      "<button class='btn btn-primary' id='b-exporter'>Exporter</button>" +
+      "<button class='btn btn-ghost' id='b-plus-tard'>Plus tard</button>";
+    document.getElementById("b-exporter").addEventListener("click", exporter);
+    document.getElementById("b-plus-tard").addEventListener("click", function () {
+      state.bandeauMasque = true; renderBandeau();
+    });
+  }
+
+  function brancherDetail(p) {
+    var nom = document.getElementById("f-nom");
+    nom.addEventListener("input", function () { p.nom = nom.value; touche(p); sauver(); majLegere(); });
+
+    document.getElementById("f-statut").addEventListener("change", function () {
+      p.statut = this.value; touche(p); sauver(); majLegere();
+    });
+    document.getElementById("f-outil").addEventListener("change", function () {
+      p.outil = this.value; touche(p); sauver(); majLegere();
+    });
+
+    // Epingler ne compte pas comme une activite : on ne touche pas a majLe.
+    document.getElementById("f-epingle").addEventListener("click", function () {
+      p.epingle = !p.epingle;
+      sauver(); majLegere(); renderDetail();
+    });
+
+    var pro = document.getElementById("f-prochaine");
+    pro.addEventListener("input", function () { p.prochaine = pro.value; autoGrow(pro); touche(p); sauver(); majLegere(); });
+
+    var res = document.getElementById("f-resume");
+    res.addEventListener("input", function () { p.resume = res.value; touche(p); sauver(); });
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-lien]"), function (input) {
+      input.addEventListener("input", function () {
+        p.liens = p.liens || {};
+        p.liens[input.getAttribute("data-lien")] = input.value;
+        touche(p); sauver();
+      });
+      input.addEventListener("change", function () { renderDetail(); });
+    });
+
+    var jt = document.getElementById("j-texte");
+    jt.addEventListener("input", function () { autoGrow(jt); });
+    jt.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); ajouterEntree(); }
+    });
+    document.getElementById("j-add").addEventListener("click", ajouterEntree);
+
+    function ajouterEntree() {
+      var v = jt.value.trim(); if (!v) { jt.focus(); return; }
+      p.journal = p.journal || [];
+      p.journal.push({ id: uid(), date: new Date().toISOString(), texte: v });
+      jt.value = ""; autoGrow(jt);
+      touche(p); sauver(); renderJournal(); majLegere();
+    }
+
+    document.getElementById("journal").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-j]"); if (!b) return;
+      var jid = b.getAttribute("data-j");
+      p.journal = p.journal.filter(function (j) { return j.id !== jid; });
+      sauver(); renderJournal();
+    });
+
+    var back = document.getElementById("back");
+    if (back) back.addEventListener("click", function () {
+      document.getElementById("app").classList.remove("open");
+    });
+
+    document.getElementById("btn-copier").addEventListener("click", function () { copierRecap(p); });
+
+    document.getElementById("btn-suppr").addEventListener("click", function () {
+      if (!confirm("Supprimer \u00ab " + (p.nom || "ce projet") + " \u00bb et son journal ? C\u2019est d\u00e9finitif.")) return;
+      state.projets = state.projets.filter(function (x) { return x.id !== p.id; });
+      state.sel = null; sauver();
+      document.getElementById("app").classList.remove("open");
+      majLegere(); renderDetail();
+      toast("Projet supprim\u00e9.");
+    });
+  }
+
+  /* ---------- r\u00e9cap markdown ---------- */
+  function recap(p) {
+    var l = [];
+    l.push("# " + (p.nom || "Projet sans titre"));
+    l.push("");
+    l.push("- Outil : " + outil(p.outil).nom);
+    l.push("- Statut : " + statut(p.statut).nom);
+    l.push("- Derni\u00e8re activit\u00e9 : " + dateCourte(p.majLe) + " (" + relatif(p.majLe) + ")");
+    LIENS.forEach(function (x) {
+      var v = (p.liens && p.liens[x.id] || "").trim();
+      if (v) l.push("- " + x.nom + " : " + v);
+    });
+    if ((p.resume || "").trim()) { l.push(""); l.push("## Contexte"); l.push(p.resume.trim()); }
+    if ((p.prochaine || "").trim()) { l.push(""); l.push("## Prochaine action"); l.push(p.prochaine.trim()); }
+    var js = (p.journal || []).slice().sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+    if (js.length) {
+      l.push(""); l.push("## Journal");
+      js.forEach(function (j) { l.push("- " + dateCourte(j.date) + " \u2014 " + j.texte.replace(/\n/g, " ")); });
+    }
+    return l.join("\n");
+  }
+  function copierRecap(p) {
+    var txt = recap(p);
+    var done = function () { toast("R\u00e9cap copi\u00e9 \u2014 colle-le dans ta prochaine conversation."); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done, function () { fallback(txt, done); });
+    } else fallback(txt, done);
+  }
+  function fallback(txt, done) {
+    var ta = document.createElement("textarea");
+    ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    ok ? done() : toast("Copie bloqu\u00e9e par le navigateur \u2014 utilise Exporter.");
+  }
+
+  /* ---------- import / export ---------- */
+  function nomFichier() {
+    var d = new Date();
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return "fil-projets-" + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + ".json";
+  }
+  function exporter() {
+    var data = JSON.stringify({ v: 1, exporteLe: new Date().toISOString(), projets: state.projets }, null, 2);
+    var f = nomFichier();
+    if (window.claude && window.claude.downloads) {
+      window.claude.downloads.save({ filename: f, data: data }).then(function () {
+        exportOk("Sauvegarde enregistr\u00e9e.");
+      }, function (err) {
+        if (err && err.code === "declined") return;
+        blobDownload(data, f);
+      });
+    } else blobDownload(data, f);
+  }
+  function exportOk(msg) {
+    state.exporteLe = new Date().toISOString();
+    state.bandeauMasque = false;
+    sauver(); renderBandeau();
+    toast(msg);
+  }
+  function blobDownload(data, f) {
+    try {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+      a.download = f; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      exportOk("Sauvegarde t\u00e9l\u00e9charg\u00e9e.");
+    } catch (e) { toast("Export impossible dans ce navigateur."); }
+  }
+  function importer(file) {
+    var r = new FileReader();
+    r.onload = function () {
+      var d;
+      try { d = JSON.parse(String(r.result)); } catch (e) { toast("Fichier illisible : ce n\u2019est pas un JSON valide."); return; }
+      if (!d || !Array.isArray(d.projets)) { toast("Fichier non reconnu : aucun projet dedans."); return; }
+      var index = {}; state.projets.forEach(function (p, i) { index[p.id] = i; });
+      var ajoutes = 0, majs = 0;
+      d.projets.forEach(function (p) {
+        if (!p || !p.id) return;
+        p.journal = Array.isArray(p.journal) ? p.journal : [];
+        p.liens = p.liens && typeof p.liens === "object" ? p.liens : {};
+        if (index[p.id] != null) { state.projets[index[p.id]] = p; majs++; }
+        else { state.projets.push(p); ajoutes++; }
+      });
+      sauver(); majLegere(); renderDetail();
+      toast(ajoutes + " ajout\u00e9(s), " + majs + " mis \u00e0 jour.");
+    };
+    r.readAsText(file);
+  }
+
+  /* ---------- \u00e9v\u00e9nements globaux ---------- */
+  /* ---------- scan de dossier ---------- */
+
+  // Dossiers de d\u00e9pendances ou de build : jamais des projets, et souvent \u00e9normes.
+  var IGNORE = /(^|\/)(node_modules|\.next|\.nuxt|\.svelte-kit|dist|build|out|target|vendor|__pycache__|\.venv|venv|\.tox|\.cache|\.turbo|\.parcel-cache|coverage|Pods|DerivedData|\.gradle|bower_components|\.terraform)(\/|$)/i;
+
+  // Fichiers qui, \u00e0 la racine d'un dossier, signalent un vrai projet.
+  var MARQUEURS = {
+    "package.json": 1, "readme.md": 1, "readme": 1, "readme.txt": 1, "index.html": 1,
+    "pyproject.toml": 1, "requirements.txt": 1, "cargo.toml": 1, "go.mod": 1, "gemfile": 1,
+    "composer.json": 1, "pubspec.yaml": 1, "dockerfile": 1, "makefile": 1,
+    "claude.md": 1, "agents.md": 1, "gemini.md": 1, ".cursorrules": 1, ".windsurfrules": 1,
+    "index.js": 1, "index.ts": 1, "main.py": 1, "app.py": 1
+  };
+  // Dossiers cach\u00e9s qui trahissent l'outil ou un d\u00e9p\u00f4t.
+  var SIGNAUX = { ".git": 1, ".claude": 1, ".cursor": 1, ".gemini": 1, ".antigravity": 1, ".vscode": 1, ".idea": 1 };
+
+  var scan = { racine: "", candidats: [], ignores: 0 };
+
+  // Rattache un fichier a un dossier candidat. `reste` est son chemin sous ce candidat.
+  function noter(brut, cle, nom, reste, f) {
+    if (!reste.length) return;
+    var p = brut[cle] || (brut[cle] = { cle: cle, nom: nom, nb: 0, maj: 0, sig: {}, lire: {} });
+    p.nb++;
+    if (f.lastModified > p.maj) p.maj = f.lastModified;
+    // Seuls les signes places directement dans le candidat comptent : sinon un depot
+    // enfoui ferait passer tout le dossier parent pour un projet.
+    if (reste.length >= 2 && SIGNAUX[reste[0].toLowerCase()]) p.sig[reste[0].toLowerCase()] = 1;
+    if (reste.length === 2 && reste[0] === ".git" && reste[1] === "config") p.lire.git = f;
+    if (reste.length === 1) {
+      var base = reste[0].toLowerCase();
+      if (MARQUEURS[base]) {
+        p.sig[base] = 1;
+        if (base === "package.json") p.lire.pkg = f;
+        else if (base.indexOf("readme") === 0) p.lire.readme = f;
+      }
+    }
+  }
+
+  function ouvrirModale(sousTitre, corps, pied) {
+    document.getElementById("modal-sous").innerHTML = sousTitre;
+    document.getElementById("modal-corps").innerHTML = corps;
+    document.getElementById("modal-pied").innerHTML = pied || "";
+    document.getElementById("modal").hidden = false;
+  }
+  function fermerModale() {
+    document.getElementById("modal").hidden = true;
+    scan.candidats = [];
+  }
+
+  function lireTexte(f) {
+    if (!f || f.size > 400000) return Promise.resolve("");
+    if (f.text) return f.text().then(function (t) { return t; }, function () { return ""; });
+    return new Promise(function (res) {
+      var r = new FileReader();
+      r.onload = function () { res(String(r.result)); };
+      r.onerror = function () { res(""); };
+      try { r.readAsText(f); } catch (e) { res(""); }
+    });
+  }
+
+  function remoteGit(t) {
+    var bloc = /\[remote "origin"\]([\s\S]*?)(?:\n\[|$)/.exec(t || "");
+    if (!bloc) return "";
+    var u = /url\s*=\s*(\S+)/.exec(bloc[1]);
+    if (!u) return "";
+    var v = u[1];
+    var ssh = /^git@([^:]+):(.+?)(?:\.git)?$/.exec(v);
+    if (ssh) return "https://" + ssh[1] + "/" + ssh[2];
+    return v.replace(/\.git$/, "");
+  }
+
+  function resumeReadme(t) {
+    var lignes = (t || "").split(/\r?\n/), out = [];
+    for (var i = 0; i < lignes.length && i < 200; i++) {
+      var l = lignes[i].trim();
+      if (!l) { if (out.length) break; continue; }
+      if (l.charAt(0) === "#" || l.charAt(0) === ">") continue;
+      if (/^(\[!\[|!\[|<!--|<img|<p|<div|<h\d|---|===|\|)/i.test(l)) continue;
+      out.push(l);
+      if (out.join(" ").length > 200) break;
+    }
+    var s = out.join(" ").replace(/\s+/g, " ").replace(/[*_`]/g, "").trim();
+    return s.length > 260 ? s.slice(0, 257) + "\u2026" : s;
+  }
+
+  function outilDetecte(sig) {
+    if (sig[".claude"] || sig["claude.md"]) return "claude-code";
+    if (sig[".cursor"] || sig[".cursorrules"]) return "cursor";
+    if (sig[".antigravity"]) return "antigravity";
+    if (sig[".gemini"] || sig["gemini.md"]) return "gemini";
+    return "autre";
+  }
+
+  function analyser(files) {
+    var racine = "", brut = {}, i = 0, total = files.length;
+    ouvrirModale(
+      "Lecture des fichiers\u2026",
+      "<p class='progress' id='prog'>0 / " + total + " fichiers</p>",
+      "<button class='btn' id='m-annuler'>Annuler</button>"
+    );
+    document.getElementById("m-annuler").addEventListener("click", fermerModale);
+
+    function tranche() {
+      if (document.getElementById("modal").hidden) return; // annul\u00e9
+      var fin = Math.min(i + 4000, total);
+      for (; i < fin; i++) {
+        var f = files[i];
+        var rel = f.webkitRelativePath || f.name;
+        var parts = rel.split("/");
+        if (!racine) racine = parts[0];
+        if (parts.length < 2) continue;
+
+        var sousChemin = parts.slice(1).join("/");
+        if (IGNORE.test(sousChemin)) continue;
+        // L'int\u00e9rieur de .git est inutile, sauf la config qui porte l'URL du d\u00e9p\u00f4t.
+        if (parts.indexOf(".git") > -1 && !/\.git\/config$/.test(rel)) continue;
+
+        // Un m\u00eame fichier alimente jusqu'\u00e0 trois candidats : le dossier choisi,
+        // son sous-dossier, et le sous-sous-dossier. On tranchera apr\u00e8s.
+        noter(brut, ".", racine, parts.slice(1), f);
+        if (parts.length >= 3 && !SIGNAUX[parts[1].toLowerCase()]) {
+          noter(brut, parts[1], parts[1], parts.slice(2), f);
+          if (parts.length >= 4 && !SIGNAUX[parts[2].toLowerCase()]) {
+            noter(brut, parts[1] + "/" + parts[2], parts[2], parts.slice(3), f);
+          }
+        }
+      }
+
+      var prog = document.getElementById("prog");
+      if (prog) prog.textContent = i + " / " + total + " fichiers";
+      if (i < total) { setTimeout(tranche, 0); return; }
+
+      scan.racine = racine;
+      trier(brut);
+    }
+    setTimeout(tranche, 0);
+  }
+
+  function trier(brut) {
+    var cles = Object.keys(brut);
+    var estProjet = function (p) { return Object.keys(p.sig).length > 0; };
+
+    var liste = [];
+    if (brut["."] && estProjet(brut["."])) {
+      // Le dossier choisi est lui-m\u00eame un projet : on ne descend pas plus bas.
+      liste = [brut["."]];
+      scan.ignores = 0;
+    } else {
+      // Sinon on prend chaque sous-dossier qui est un projet ; s'il n'en est pas un,
+      // on regarde un cran plus bas \u2014 le cas ~/Projets/clients/site-x.
+      var vides = 0;
+      cles.forEach(function (c) {
+        if (c === "." || c.indexOf("/") > -1) return;
+        if (estProjet(brut[c])) { liste.push(brut[c]); return; }
+        var enfants = cles.filter(function (k) {
+          return k.indexOf(c + "/") === 0 && estProjet(brut[k]);
+        });
+        if (enfants.length) enfants.forEach(function (k) { liste.push(brut[k]); });
+        else vides++;
+      });
+      scan.ignores = vides;
+    }
+
+    if (!liste.length) {
+      ouvrirModale(
+        "Aucun projet d\u00e9tect\u00e9 dans <b>" + esc(scan.racine) + "</b>.",
+        "<p class='progress'>Les dossiers parcourus ne contenaient ni d\u00e9p\u00f4t Git, ni <code>package.json</code>, ni README.<br>" +
+        "Essaie le dossier qui contient tes projets plut\u00f4t qu'un projet seul \u2014 ou l'inverse.</p>",
+        "<button class='btn btn-primary' id='m-ok' style='margin-left:auto'>Fermer</button>"
+      );
+      document.getElementById("m-ok").addEventListener("click", fermerModale);
+      return;
+    }
+
+    liste.sort(function (a, b) { return b.maj - a.maj; });
+    var lectures = [];
+    liste.forEach(function (p) {
+      lectures.push(
+        Promise.all([lireTexte(p.lire.pkg), lireTexte(p.lire.readme), lireTexte(p.lire.git)])
+          .then(function (r) {
+            var pkg = null;
+            try { pkg = r[0] ? JSON.parse(r[0]) : null; } catch (e) { pkg = null; }
+            p.resume = (pkg && pkg.description) || resumeReadme(r[1]) || "";
+            p.repo = remoteGit(r[2]);
+            p.outil = outilDetecte(p.sig);
+          })
+      );
+    });
+    Promise.all(lectures).then(function () { revue(liste); });
+  }
+
+  function revue(liste) {
+    scan.candidats = liste;
+    var deja = {};
+    state.projets.forEach(function (x) {
+      var d = ((x.liens && x.liens.dossier) || "").replace(/\/+$/, "");
+      if (d) deja[d.split("/").pop().toLowerCase()] = 1;
+      if (x.nom) deja[x.nom.toLowerCase()] = 1;
+    });
+
+    var corps = liste.map(function (p, idx) {
+      var dup = !!deja[p.nom.toLowerCase()];
+      p.dup = dup;
+      var meta = "";
+      if (p.cle.indexOf("/") > -1) meta += esc(p.cle) + " \u00b7 ";
+      meta += p.nb + " fichier" + (p.nb > 1 ? "s" : "") + " \u00b7 " + relatif(new Date(p.maj).toISOString());
+      if (p.repo) meta += " \u00b7 " + esc(p.repo.replace(/^https?:\/\//, ""));
+      if (dup) meta += " \u00b7 d\u00e9j\u00e0 dans Fil";
+      return "<div class='scan-row" + (dup ? " dup" : "") + "'>" +
+        "<input type='checkbox' data-i='" + idx + "'" + (dup ? "" : " checked") + " aria-label='Importer " + esc(p.nom) + "'>" +
+        "<div><span class='scan-name'>" + esc(p.nom) + "</span><span class='scan-sub'>" + meta + "</span></div>" +
+        "<select data-o='" + idx + "' aria-label='Outil pour " + esc(p.nom) + "'>" + OUTILS.map(function (o) {
+          return "<option value='" + o.id + "'" + (p.outil === o.id ? " selected" : "") + ">" + o.nom + "</option>";
+        }).join("") + "</select>" +
+      "</div>";
+    }).join("");
+
+    if (scan.ignores) {
+      corps += "<p class='note'>" + scan.ignores + " autre" + (scan.ignores > 1 ? "s dossiers ont" : " dossier a") +
+        " \u00e9t\u00e9 ignor\u00e9" + (scan.ignores > 1 ? "s" : "") + " : aucun d\u00e9p\u00f4t Git, README ou fichier de projet \u00e0 l'int\u00e9rieur.</p>";
+    }
+    corps += "<p class='note'>Le navigateur ne donne jamais le chemin absolu d'un dossier. Le champ \u00ab Dossier local \u00bb recevra <code>" +
+      esc(scan.racine) + "/\u2026</code> \u2014 compl\u00e8te-le \u00e0 la main si tu veux un chemin cliquable.</p>";
+
+    ouvrirModale(
+      "<b>" + liste.length + "</b> projet" + (liste.length > 1 ? "s" : "") + " d\u00e9tect\u00e9" + (liste.length > 1 ? "s" : "") +
+      " dans <b>" + esc(scan.racine) + "</b>. D\u00e9coche ce que tu ne veux pas, corrige l'outil si besoin.",
+      corps,
+      "<span class='count' id='m-count'></span>" +
+      "<button class='btn' id='m-annuler'>Annuler</button>" +
+      "<button class='btn btn-primary' id='m-importer'>Importer</button>"
+    );
+
+    var corpsEl = document.getElementById("modal-corps");
+    function compte() {
+      var n = corpsEl.querySelectorAll("input[type=checkbox]:checked").length;
+      document.getElementById("m-count").textContent = n + " s\u00e9lectionn\u00e9" + (n > 1 ? "s" : "");
+      document.getElementById("m-importer").disabled = !n;
+    }
+    corpsEl.addEventListener("change", function (e) {
+      var s = e.target.closest("select[data-o]");
+      if (s) { scan.candidats[+s.getAttribute("data-o")].outil = s.value; return; }
+      compte();
+    });
+    compte();
+
+    document.getElementById("m-annuler").addEventListener("click", fermerModale);
+    document.getElementById("m-importer").addEventListener("click", function () {
+      var choisis = [];
+      Array.prototype.forEach.call(corpsEl.querySelectorAll("input[type=checkbox]:checked"), function (c) {
+        choisis.push(scan.candidats[+c.getAttribute("data-i")]);
+      });
+      importerScan(choisis);
+    });
+  }
+
+  function importerScan(choisis) {
+    var now = new Date().toISOString();
+    var dernier = null;
+    choisis.forEach(function (c) {
+      var maj = new Date(c.maj).toISOString();
+      var p = nouveau();
+      p.nom = c.nom;
+      p.outil = c.outil;
+      p.statut = jours(maj) <= 45 ? "cours" : "pause";
+      p.resume = c.resume || "";
+      p.liens = {};
+      if (c.repo) p.liens.repo = c.repo;
+      p.liens.dossier = c.cle === "." ? scan.racine : scan.racine + "/" + c.cle;
+      p.creeLe = maj;
+      p.majLe = maj;
+      p.journal = [{ id: uid(), date: now, texte: "Import\u00e9 par le scan du dossier " + scan.racine + "." }];
+      state.projets.push(p);
+      dernier = p.id;
+    });
+    sauver(); majLegere();
+    fermerModale();
+    if (dernier && choisis.length === 1) { state.sel = dernier; renderListe(); renderDetail(); }
+    toast(choisis.length + " projet" + (choisis.length > 1 ? "s import\u00e9s" : " import\u00e9") + ".");
+  }
+
+  document.getElementById("btn-scan").addEventListener("click", function () {
+    document.getElementById("dir").click();
+  });
+  document.getElementById("dir").addEventListener("change", function () {
+    // On copie la liste : vider l'input plus bas la d\u00e9tacherait en pleine analyse.
+    var fichiers = this.files ? Array.prototype.slice.call(this.files) : [];
+    this.value = "";
+    if (fichiers.length) analyser(fichiers);
+  });
+  document.getElementById("modal").addEventListener("click", function (e) {
+    if (e.target === this) fermerModale();
+  });
+
+  document.getElementById("list").addEventListener("click", function (e) {
+    var c = e.target.closest(".card"); if (!c) return;
+    state.sel = c.getAttribute("data-id");
+    document.getElementById("app").classList.add("open");
+    renderListe(); renderDetail();
+  });
+
+  function appliquerFiltre(v) {
+    state.filtre = v;
+    if (v === "relancer") { state.q = ""; document.getElementById("q").value = ""; }
+    renderFiltres(); renderListe();
+  }
+  document.getElementById("filters").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-f]"); if (!b) return;
+    appliquerFiltre(b.getAttribute("data-f"));
+  });
+  document.getElementById("stats").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-f]"); if (!b) return;
+    appliquerFiltre(b.getAttribute("data-f"));
+  });
+  document.getElementById("filters").addEventListener("change", function (e) {
+    if (e.target.id === "tri") { state.tri = e.target.value; renderListe(); }
+  });
+
+  document.getElementById("q").addEventListener("input", function () {
+    state.q = this.value; renderListe();
+  });
+
+  document.getElementById("btn-new").addEventListener("click", function () {
+    var p = nouveau();
+    state.projets.push(p);
+    state.sel = p.id; state.filtre = "tous"; state.outil = "tous"; state.q = "";
+    document.getElementById("q").value = "";
+    document.getElementById("app").classList.add("open");
+    sauver(); majLegere(); renderDetail();
+    var n = document.getElementById("f-nom"); if (n) n.focus();
+  });
+
+  document.getElementById("btn-export").addEventListener("click", exporter);
+  document.getElementById("btn-import").addEventListener("click", function () { document.getElementById("file").click(); });
+  document.getElementById("file").addEventListener("change", function () {
+    if (this.files && this.files[0]) importer(this.files[0]);
+    this.value = "";
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault(); document.getElementById("q").focus(); document.getElementById("q").select();
+    }
+    if (e.key === "Escape" && !document.getElementById("modal").hidden) { fermerModale(); return; }
+    if (e.key === "Escape" && document.activeElement === document.getElementById("q")) {
+      document.getElementById("q").value = ""; state.q = ""; renderListe();
+    }
+  });
+
+  /* ---------- d\u00e9marrage ---------- */
+  charger();
+  renderFiltres(); renderListe(); renderStats(); renderBandeau(); renderDetail();
+})();
+</script>
+</body>
+</html>
