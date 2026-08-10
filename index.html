@@ -225,7 +225,9 @@
   .kanban-col-title { font-weight: 600; font-size: 14px; color: var(--ink); }
   .kanban-col-count { font-family: var(--mono); font-size: 11px; background: var(--surface-2); padding: 2px 8px; border-radius: 100px; color: var(--muted); }
   .kanban-col-cards { padding: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 120px; }
-  .kanban-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; cursor: pointer; transition: all .15s; }
+  .kanban-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; cursor: grab; transition: all .15s; user-select: none; }
+  .kanban-card:active { cursor: grabbing; }
+  .kanban-card.dragging { opacity: 0.35; border: 2px dashed var(--accent); }
   .kanban-card:hover { border-color: var(--accent); box-shadow: var(--shadow); transform: translateY(-1px); }
   .kanban-pname { font-family: var(--display); font-weight: 600; font-size: 15.5px; color: var(--ink); }
   .kanban-next { font-size: 12.5px; color: var(--ink-2); margin-top: 6px; line-height: 1.4; }
@@ -799,7 +801,7 @@
     renderFiltres(); renderListe(); renderStats();
   }
 
-  /* Render Kanban Board */
+  /* Render Kanban Board with HTML5 Drag & Drop */
   function renderKanban() {
     var d = document.getElementById("detail"); if (!d) return;
     var cols = [
@@ -812,7 +814,7 @@
     var h = "<div class='kanban-view'>" +
       "<div class='kanban-head'>" +
         "<h2>📊 Tableau Kanban des Projets</h2>" +
-        "<span class='feed-sub'>" + state.projets.length + " projets répartis par statut</span>" +
+        "<span class='feed-sub'>" + state.projets.length + " projets (Glissez-déposez les cartes à la souris 🖱️)</span>" +
       "</div>" +
       "<div class='kanban-board'>";
 
@@ -827,13 +829,13 @@
           "<span class='kanban-col-title'>" + esc(col.nom) + "</span>" +
           "<span class='kanban-col-count'>" + projs.length + "</span>" +
         "</div>" +
-        "<div class='kanban-col-cards'>";
+        "<div class='kanban-col-cards' data-drop-col='" + col.id + "'>";
 
       projs.forEach(function (p) {
         var o = outil(p.outil);
         var prog = calcProgression(p);
 
-        h += "<div class='kanban-card' data-id='" + p.id + "'>" +
+        h += "<div class='kanban-card' data-id='" + p.id + "' draggable='true'>" +
           "<div style='display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;'>" +
             "<span class='kanban-pname'>" + esc(p.nom || "Sans titre") + "</span>" +
             "<span class='tool' style='--tool:" + o.c + "'>" + esc(o.nom) + "</span>" +
@@ -856,6 +858,46 @@
     d.innerHTML = h;
     d.scrollTop = 0;
 
+    // Drag & Drop listeners for cards & column targets
+    Array.prototype.forEach.call(d.querySelectorAll(".kanban-card"), function (card) {
+      card.addEventListener("dragstart", function (e) {
+        card.classList.add("dragging");
+        e.dataTransfer.setData("text/plain", card.getAttribute("data-id"));
+        e.dataTransfer.effectAllowed = "move";
+      });
+      card.addEventListener("dragend", function () {
+        card.classList.remove("dragging");
+      });
+      card.addEventListener("click", function (e) {
+        if (e.target.closest("[data-move]")) return;
+        var pid = card.getAttribute("data-id");
+        state.sel = pid; state.vue = "projets"; updateViewTabs(); renderListe(); renderDetail();
+      });
+    });
+
+    Array.prototype.forEach.call(d.querySelectorAll("[data-drop-col]"), function (dropZone) {
+      dropZone.addEventListener("dragover", function (e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        dropZone.style.background = "var(--accent-wash)";
+      });
+      dropZone.addEventListener("dragleave", function () {
+        dropZone.style.background = "";
+      });
+      dropZone.addEventListener("drop", function (e) {
+        e.preventDefault();
+        dropZone.style.background = "";
+        var pid = e.dataTransfer.getData("text/plain");
+        var to = dropZone.getAttribute("data-drop-col");
+        var p = state.projets.find(function (x) { return x.id === pid; });
+        if (p && p.statut !== to) {
+          p.statut = to; p.majLe = new Date().toISOString();
+          sauver(); renderKanban(); majLegere();
+          toast("Projet « " + (p.nom || "Sans titre") + " » déplacé vers " + to + " !");
+        }
+      });
+    });
+
     Array.prototype.forEach.call(d.querySelectorAll("[data-move]"), function (btn) {
       btn.addEventListener("click", function (e) {
         e.stopPropagation();
@@ -867,13 +909,6 @@
           sauver(); renderKanban(); majLegere();
           toast("Projet « " + (p.nom || "Sans titre") + " » déplacé vers " + to + " !");
         }
-      });
-    });
-
-    Array.prototype.forEach.call(d.querySelectorAll(".kanban-card"), function (card) {
-      card.addEventListener("click", function () {
-        var pid = card.getAttribute("data-id");
-        state.sel = pid; state.vue = "projets"; updateViewTabs(); renderListe(); renderDetail();
       });
     });
   }
